@@ -1,3 +1,4 @@
+import {drawMaintenanceDashboard} from './maintenance-dashboard-pdf';
 import {maintenanceRowTheme} from './maintenance-plan-theme';
 import {maintenancePlan,planNotes} from './maintenance-plan';
 import axios from "axios";
@@ -69,9 +70,11 @@ export async function createReportPdf(project:Project):Promise<File>{
  heading("Pricing build-up");[["Direct remedial works",direct],[`P&G (${rates.pg}%)`,pg],[`Professional fees (${rates.fees}%)`,fees],[`Contingency (${rates.contingency}%)`,contingency],[`VAT (${rates.vat}%)`,vat],["Indicative total",direct+pg+fees+contingency+vat]].forEach(([label,value])=>line(`${label}: ${money(value as number)}`,10,label==="Indicative total"));
 
  addReportPage("landscape");page++;y=18;
- heading("Four-year maintenance plan: Opex & Capex");
- line("7% annual compounded escalation. Year 1 is the current-price base. All table amounts in ZAR (R).",9);
  const plan=maintenancePlan(rows,rates);
+ drawMaintenanceDashboard(pdf,plan);
+ addReportPage('landscape');page++;y=18;
+ heading("Four-year maintenance plan: financial schedule");
+ line("7% annual compounded escalation. Year 1 is the current-price base. All table amounts in ZAR (R).",9);
  const columns=[51,35,35,35,35,35,35];
  function planTableRow(cells:string[],header=false,strong=false,toneLabel=cells[0]){
   pdf.setFont('helvetica',header||strong?'bold':'normal');

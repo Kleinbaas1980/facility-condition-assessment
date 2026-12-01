@@ -53,3 +53,20 @@ test('breakdown preserves measurement basis, work scope and classification sourc
  const detail=maintenancePlan([item]).details[0];
  assert.equal(detail.baseAmount,300);assert.equal(detail.reason,'Replacement');assert.equal(detail.category,'Capex');assert.equal(detail.item.measuredScope,'Replace damaged door');assert.deepEqual(detail.baseYears,[0,0,300,0]);
 });
+
+test('dashboard charts reconcile to direct work and gross funding totals',async()=>{
+ const {maintenanceDashboard}=await import('../src/lib/maintenance-dashboard-model');
+ const plan=maintenancePlan([row('Repair','P1',100),row('Replacement','P4',200),row('Refurbishment','P3',30),row('Repair','',50)],{pg:10,fees:5,vat:15});
+ const dashboard=maintenanceDashboard(plan);
+ assert.equal(dashboard.budget,plan.rows.at(-1)!.total);assert.equal(dashboard.unscheduled,plan.rows.at(-1)!.unscheduled);
+ for(let i=0;i<4;i++){
+  assert.equal(Math.round(dashboard.years[i].segments.reduce((s,c)=>s+c.value,0)*100),Math.round(dashboard.years[i].direct*100));
+  assert.equal(dashboard.years[i].budget,plan.rows.at(-1)!.years[i]);
+ }
+ assert.equal(dashboard.categories[2].total,plan.rows[2].total);assert(dashboard.chartMax>=Math.max(...dashboard.years.map(y=>y.direct)));
+});
+test('an empty dashboard has a valid zero-data chart domain',async()=>{
+ const {maintenanceDashboard}=await import('../src/lib/maintenance-dashboard-model');
+ const dashboard=maintenanceDashboard(maintenancePlan([]));
+ assert.equal(dashboard.budget,0);assert.equal(dashboard.direct,0);assert.equal(dashboard.unscheduled,0);assert(dashboard.chartMax>0&&Number.isFinite(dashboard.chartMax));assert(dashboard.years.every(y=>y.direct===0));
+});
