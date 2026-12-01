@@ -1,6 +1,7 @@
+import {drawFundingSchedule} from './funding-schedule-pdf';
 import {drawMaintenanceDashboard} from './maintenance-dashboard-pdf';
 import {maintenanceRowTheme} from './maintenance-plan-theme';
-import {maintenancePlan,planNotes} from './maintenance-plan';
+import {maintenancePlan} from './maintenance-plan';
 import axios from "axios";
 import { uploadsApi } from "@/api/uploads";
 import type { jsPDF as PdfType } from "jspdf";
@@ -73,8 +74,6 @@ export async function createReportPdf(project:Project):Promise<File>{
  const plan=maintenancePlan(rows,rates);
  drawMaintenanceDashboard(pdf,plan);
  addReportPage('landscape');page++;y=18;
- heading("Four-year maintenance plan: financial schedule");
- line("7% annual compounded escalation. Year 1 is the current-price base. All table amounts in ZAR (R).",9);
  const columns=[51,35,35,35,35,35,35];
  function planTableRow(cells:string[],header=false,strong=false,toneLabel=cells[0]){
   pdf.setFont('helvetica',header||strong?'bold':'normal');
@@ -88,12 +87,8 @@ export async function createReportPdf(project:Project):Promise<File>{
   let x=18;wrapped.forEach((lines,i)=>{pdf.text(lines,i===0?x+2:x+columns[i]-2,y+5,{align:i===0?'left':'right'});x+=columns[i]});
   pdf.setDrawColor(220,220,220);pdf.setLineWidth(.2);pdf.line(18,y+height,pdf.internal.pageSize.getWidth()-18,y+height);y+=height;pdf.setTextColor(77,77,77);
  }
- planTableRow(['Budget category','Year 1 / Base','Year 2 / +7%','Year 3 / +14.49%','Year 4 / +22.50%','4-year total','Unscheduled / Base'],true);
  const planMoney=(n:number)=>new Intl.NumberFormat('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
- plan.rows.forEach(row=>planTableRow([row.label,...row.years.map(planMoney),planMoney(row.total),planMoney(row.unscheduled)],false,!!row.strong));
- y+=5;line(`${plan.unpriced} unpriced item(s) excluded; ${plan.reviewItems} need classification; ${plan.unscheduledItems} need a priority/year. Unscheduled amounts are outside the four-year total.`,9);
- planNotes.forEach(note=>line(note,8));
- line('Opex/Capex rows exclude allowances and VAT. Allowances are added to direct works; VAT applies after allowances.',8);
+ y=drawFundingSchedule(pdf,plan);
 
  addReportPage();page++;y=18;
  line('Maintenance work breakdown: Opex & Capex',17,true);
