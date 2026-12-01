@@ -20,9 +20,11 @@ test('unpriced and unscheduled items are not silently budgeted',()=>{
  assert.equal(p.unpriced,1);assert.equal(p.unscheduledItems,1);assert.equal(p.reviewItems,1);
  assert.equal(p.rows[0].unscheduled,200);assert.equal(p.rows[0].total,0);assert.equal(p.rows[2].years[0],50);
 });
-test('project allowances and VAT are added once after escalation',()=>{
+test('P&G and fees stay scheduled while contingency is held unscheduled',()=>{
  const p=maintenancePlan([row('Replacement','P3',100)],{pg:10,fees:5,contingency:5,vat:15});
- const grand=p.rows.at(-1)!;assert.equal(grand.years[1],147.66);assert.equal(grand.total,147.66);
+ const grand=p.rows.at(-1)!;assert.equal(grand.years[1],141.51);assert.equal(grand.total,141.51);
+ assert.equal(p.contingencyReserve,5);assert.equal(grand.unscheduled,5.75);
+ assert.deepEqual(p.rows[4].years,[0,16.05,0,0]);assert.equal(p.rows[4].unscheduled,5);
  assert.equal(p.rows[1].years[1],107);
 });
 test('each item occurs once and quantity times rate takes precedence',()=>{
@@ -69,4 +71,12 @@ test('an empty dashboard has a valid zero-data chart domain',async()=>{
  const {maintenanceDashboard}=await import('../src/lib/maintenance-dashboard-model');
  const dashboard=maintenanceDashboard(maintenancePlan([]));
  assert.equal(dashboard.budget,0);assert.equal(dashboard.direct,0);assert.equal(dashboard.unscheduled,0);assert(dashboard.chartMax>0&&Number.isFinite(dashboard.chartMax));assert(dashboard.years.every(y=>y.direct===0));
+});
+
+test('reserve includes all priced work once at current prices, including unscheduled work',()=>{
+ const p=maintenancePlan([row('Repair','P1',100),row('Replacement','P4',200),row('Repair','',50),row('Repair','P1',null)],{pg:10,fees:5,contingency:10,vat:15});
+ assert.equal(p.contingencyReserve,35);assert.equal(p.unscheduledItems,1);
+ assert.equal(p.rows[4].unscheduled,42.5);assert.equal(p.rows[5].unscheduled,13.88);assert.equal(p.rows[6].unscheduled,106.38);
+ assert.equal(maintenancePlan([],{contingency:10,vat:15}).rows[6].unscheduled,0);
+ assert.equal(maintenancePlan([row('Repair','P1',100)],{contingency:0}).rows[6].unscheduled,0);
 });

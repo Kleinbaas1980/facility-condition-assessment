@@ -8,7 +8,7 @@ export const planNotes=[
  'Year 1 covers months 0–12 at current prices; Year 2 covers months 12–24 at +7%; Year 3 covers months 24–36 at +14.49%; Year 4 covers months 36–48 at +22.50%. Escalation compounds at 7% annually.',
  'P1/P2: Year 1. P3: Year 2. P4: Year 3 (24–36 months). Year 4 is retained as a forward-planning column; captured P4 work is not deferred beyond month 36. Items with no recognised priority remain unscheduled at current prices.',
  'Planning classification: repair, routine maintenance and preventative maintenance are Opex; replacement and Upgrade work are Capex. Refurbishment, compliance-only and unclear scope require QS/client classification.',
- 'Each captured work item is budgeted once. Recurring annual services and uncaptured future work are not assumed. QS review is required before adopting the plan.'
+ 'Each captured work item is budgeted once. Contingency is held unscheduled at current prices, with VAT. Recurring services and uncaptured work are not assumed. QS review is required.'
 ];
 const round=(n:number)=>Math.round((n+Number.EPSILON)*100)/100;
 const normal=(v:string|undefined)=>(v||'').trim().toLowerCase();
@@ -60,11 +60,13 @@ export function maintenancePlan(items:MaintenanceItem[],pricing:Partial<PlanPric
  for(const detail of details)detail.total=round(detail.years.reduce((sum,value)=>sum+value,0));
  const direct=[0,1,2,3,4].map(i=>round(rows.reduce((s,r)=>s+(i===4?r.unscheduled:r.years[i]),0)));
  const pct=(key:keyof PlanPricing)=>{const n=pricing[key];return typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=100?n:0};
- const allowances=direct.map(n=>round(n*pct('pg')/100)+round(n*pct('fees')/100)+round(n*pct('contingency')/100));
+ // Hold contingency at current prices outside the scheduled annual forecast.
+ const contingencyReserve=round([...buckets.values()].reduce((sum,values)=>sum+values.reduce((s,n)=>s+n,0),0)*pct('contingency')/100);
+ const allowances=direct.map((n,i)=>round(round(n*pct('pg')/100)+round(n*pct('fees')/100)+(i===4?contingencyReserve:0)));
  const vat=direct.map((n,i)=>round((n+allowances[i])*pct('vat')/100));
  const total=direct.map((n,i)=>round(n+allowances[i]+vat[i]));
  for(const [label,values,strong] of [['Total direct works',direct,true],['P&G + fees + contingency',allowances,false],[`VAT (${pct('vat')}%)`,vat,false],['Total maintenance budget',total,true]] as const){
   rows.push({label,years:values.slice(0,4),total:round(values.slice(0,4).reduce((s,v)=>s+v,0)),unscheduled:values[4],strong});
  }
- return {rows,details,unpriced,unscheduledItems,reviewItems};
+ return {rows,details,unpriced,unscheduledItems,reviewItems,contingencyReserve};
 }

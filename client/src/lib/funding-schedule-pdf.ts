@@ -29,7 +29,7 @@ export function drawFundingSchedule(pdf:jsPDF,plan:ReturnType<typeof maintenance
  }
  group('Work allocation');plan.rows.slice(0,4).forEach(row);group('Project allowances & tax');plan.rows.slice(4,6).forEach((r,i)=>row(r,i+4));y+=3;row(plan.rows[6],6);
  text('Four-year total includes scheduled work, project allowances and VAT.',18,y+6,7.5,false,muted);
- text('Unscheduled amounts are excluded from the forecast.',279,y+6,7.5,false,muted,'right');
+ text('Unscheduled includes contingency + VAT; outside forecast.',279,y+6,7.5,false,muted,'right');
  text(`${plan.unpriced} unpriced item(s) excluded | ${plan.reviewItems} item(s) need classification | ${plan.unscheduledItems} item(s) need a priority/year`,18,y+12,7.4,false,muted);
  const labels=['Timing & escalation','Priority allocation','Classification basis','Scope assumptions'];
  for(let column=0;column<2;column++){
