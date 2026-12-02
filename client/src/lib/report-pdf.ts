@@ -1,3 +1,4 @@
+import {fullReportDetails,categoryDetailKey,type ReportDetailOptions} from './report-detail-options';
 import {drawFundingSchedule} from './funding-schedule-pdf';
 import {drawMaintenanceDashboard} from './maintenance-dashboard-pdf';
 import {maintenanceRowTheme} from './maintenance-plan-theme';
@@ -11,7 +12,7 @@ import { priorities } from "@/lib/priorities";
 type Capture={area:string;element:string;component:string;type?:string;discipline?:string;exists:string;ratings:number[];extent?:number|null;remedialQuantity?:number|null;extentUnit?:string;unitRate?:number|null;remedialCost?:number|null;priority?:string;measuredScope?:string;comment?:string;workType?:string;maintenanceWork?:string;photos?:{id:string;name:string}[]};
 type Project={companyName?:string;companyAddress?:string;clientAddress?:string;id:string;name:string;client:string;assetNumber:string;discipline?:string;facilityLogoName?:string;companyLogoName?:string;assessorSignatureName?:string;assessorName?:string;assessorRole?:string;assessorRegistration?:string;payload:{areas:{name:string;code:string}[];captures:Capture[];pricing?:{pg:number;fees:number;contingency:number;vat:number}}};
 const money=(n:number)=>`R ${new Intl.NumberFormat("en-ZA",{maximumFractionDigits:2,minimumFractionDigits:2}).format(n)}`;
-export async function createReportPdf(project:Project):Promise<File>{
+export async function createReportPdf(project:Project,detailOptions:ReportDetailOptions=fullReportDetails):Promise<File>{
  const {jsPDF}=await import("jspdf");
  const pdf:PdfType=new jsPDF({unit:"mm",format:"a4"});
  // Embed licensed fonts so report typography is consistent across PDF viewers.
@@ -90,10 +91,12 @@ export async function createReportPdf(project:Project):Promise<File>{
  const planMoney=(n:number)=>new Intl.NumberFormat('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
  y=drawFundingSchedule(pdf,plan);
 
+ if(detailOptions.opex||detailOptions.capex||detailOptions.review){
  addReportPage();page++;y=18;
  line('Maintenance work breakdown: Opex & Capex',17,true);
  line('Component allocations reconcile to the category totals in the four-year plan. All table amounts in ZAR (R), before project allowances and VAT.',9);
  for(const category of plan.rows.slice(0,3)){
+  if(!detailOptions[categoryDetailKey(category.label)])continue;
   pageIf(90);
   heading(`${category.label}: included work`);
   const entries=plan.details.filter(d=>d.category===category.label);
@@ -114,9 +117,11 @@ export async function createReportPdf(project:Project):Promise<File>{
   planTableRow([category.label,...category.years.map(planMoney),planMoney(category.total),planMoney(category.unscheduled)],false,true,category.label);
  }
  line('Unpriced items are shown but excluded from amounts. Cent rounding is balanced across components to match each category total. Project allowances and VAT are added only in the maintenance summary.',8);
+ }
  addReportPage("portrait");page++;y=18;
  heading("Direct works by block / allocation");[...new Set(priced.map(r=>allocation(code.get(r.area))))].forEach(block=>line(`${block}: ${money(priced.filter(r=>allocation(code.get(r.area))===block).reduce((s,r)=>s+(itemAmount(r)||0),0))}`,10));
- heading("Captured items and bill of quantities");rows.forEach((r,i)=>{pageIf(27);line(`${i+1}. ${allocation(code.get(r.area))} / ${r.area} / ${r.element} / ${r.component}`,10,true);line(`${r.type||"Component type not set"}  |  ${r.discipline||project.discipline||"Profession not set"}`,9);line(`${r.measuredScope||r.comment||r.component}  |  Qty ${r.remedialQuantity??"—"} ${r.extentUnit||""}  |  Rate ${r.unitRate==null?"—":money(r.unitRate)}  |  Amount ${itemAmount(r)==null?"For QS review":money(itemAmount(r)!)}`,9);line(`${r.priority||"No priority"}  |  ${r.workType||"Type not set"}${r.workType!=="Compliance"&&r.maintenanceWork?` / ${r.maintenanceWork}`:""}  |  ${valid(r)?`C${r.ratings.indexOf(Math.max(...r.ratings))+1}`:"Unrated"}  |  ${r.photos?.length||0} photo(s)`,9);y+=2});
+ if(detailOptions.boq){heading("Captured items and bill of quantities");rows.forEach((r,i)=>{pageIf(27);line(`${i+1}. ${allocation(code.get(r.area))} / ${r.area} / ${r.element} / ${r.component}`,10,true);line(`${r.type||"Component type not set"}  |  ${r.discipline||project.discipline||"Profession not set"}`,9);line(`${r.measuredScope||r.comment||r.component}  |  Qty ${r.remedialQuantity??"—"} ${r.extentUnit||""}  |  Rate ${r.unitRate==null?"—":money(r.unitRate)}  |  Amount ${itemAmount(r)==null?"For QS review":money(itemAmount(r)!)}`,9);line(`${r.priority||"No priority"}  |  ${r.workType||"Type not set"}${r.workType!=="Compliance"&&r.maintenanceWork?` / ${r.maintenanceWork}`:""}  |  ${valid(r)?`C${r.ratings.indexOf(Math.max(...r.ratings))+1}`:"Unrated"}  |  ${r.photos?.length||0} photo(s)`,9);y+=2});}
+ line(`Report detail selection: Opex ${detailOptions.opex?"included":"omitted"}; Capex ${detailOptions.capex?"included":"omitted"}; classification review ${detailOptions.review?"included":"omitted"}; BOQ ${detailOptions.boq?"included":"omitted"}. Summary totals include all captured work.`,8);
  heading("Assessor sign-off");if(project.assessorSignatureName){pageIf(31);await addReportImage("assessor-signature",18,y,65,24);y+=29}line(`Assessor: ${project.assessorName||"Not entered"}`,10);if(project.assessorRole)line(`Professional role: ${project.assessorRole}`,9);if(project.assessorRegistration)line(`Registration: ${project.assessorRegistration}`,9);
  heading("Pricing disclaimer");line("Costs are indicative assessment estimates, not a final quotation or measured bill of quantities. Confirm scope, quantities, specifications, site access, contractor rates, fees, contingency and VAT before procurement. Blank cost fields are excluded. A zero total does not mean no remedial work is required.",9);
  const pages=pdf.getNumberOfPages();for(let i=1;i<=pages;i++){pdf.setPage(i);pdf.setFontSize(8);pdf.setTextColor(...(i===1?[167,201,206]:[100,117,130]) as [number,number,number]);pdf.text(`Facility Condition Assessment  |  ${project.name}  |  Page ${i} of ${pages}`,18,pdf.internal.pageSize.getHeight()-8)}

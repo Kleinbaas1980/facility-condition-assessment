@@ -1,4 +1,6 @@
 "use client";
+import ReportBreakdown from './report-breakdown';
+import {summaryReportDetails,type ReportDetailOptions} from '@/lib/report-detail-options';
 import MaintenancePlanTable from "./maintenance-plan-table";
 import { reportsApi } from "@/api/reports";
 import { useRef, useState } from "react";
@@ -96,6 +98,7 @@ export default function SummaryReport({
   onPricingChange: (p: Pricing) => void;
   onSave: () => Promise<void>;
 }) {
+  const [reportDetails,setReportDetails]=useState<ReportDetailOptions>({...summaryReportDetails});
   const [allocationFilter, setAllocationFilter] = useState(""),
     [areaFilter, setAreaFilter] = useState(""),
     [elementFilter, setElementFilter] = useState(""),
@@ -110,7 +113,7 @@ export default function SummaryReport({
     setPdfBusy(true);
     setPdfMessage("");
     try {
-      const file = await createReportPdf(project);
+      const file = await createReportPdf(project,reportDetails);
       await reportsApi.email(project.id, recipient.trim(), file);
       setEmailOpen(false);
       setPdfMessage("The PDF report has been emailed.");
@@ -128,7 +131,7 @@ export default function SummaryReport({
     setPdfBusy(true);
     setPdfMessage("");
     try {
-      const file = await createReportPdf(project);
+      const file = await createReportPdf(project,reportDetails);
       if (share && navigator.canShare?.({ files: [file] }) && navigator.share) {
         await navigator.share({
           files: [file],
@@ -238,6 +241,7 @@ export default function SummaryReport({
     priced.length < captures.length ||
     captures.some((r) => !r.priority);
   function jumpToBoq(block = "", element = "") {
+    setReportDetails(current=>({...current,boq:true}));
     setAllocationFilter(block);
     setAreaFilter("");
     setElementFilter(element);
@@ -683,7 +687,7 @@ export default function SummaryReport({
             save.
           </p>
         </section>
-        <MaintenancePlanTable items={captures} pricing={settings} />
+        <div className="report-detail-controls"><strong>Report length</strong><p>Collapsed component breakdowns are excluded from printing, downloaded PDFs and emailed PDFs. Summary charts, funding totals and sign-off remain included.</p><button className="btn outline" onClick={()=>setReportDetails({...summaryReportDetails})}>Minimise all breakdowns</button><button className="btn outline" onClick={()=>setReportDetails({opex:true,capex:true,review:true,boq:true})}>Expand all breakdowns</button></div><MaintenancePlanTable items={captures} pricing={settings} details={reportDetails} onDetailsChange={setReportDetails} />
         <section className="card report-section">
           <h2>Direct works by functional area</h2>
           <div className="table-scroll">
@@ -715,7 +719,7 @@ export default function SummaryReport({
             </table>
           </div>
         </section>
-        <section className="card report-section" ref={boqRef}>
+        <ReportBreakdown title={`Bill of quantities · ${captures.length} components`} open={reportDetails.boq} onChange={boq=>setReportDetails(current=>({...current,boq}))}><section className="card report-section" ref={boqRef}>
           <div className="toolbar">
             <div>
               <h2>Full bill of quantities</h2>
@@ -911,6 +915,7 @@ export default function SummaryReport({
             </table>
           </div>
         </section>
+        </ReportBreakdown>
         <section className="card report-section assessor-signoff">
           <h2>Assessor sign-off</h2>
           {project.assessorSignatureName && (

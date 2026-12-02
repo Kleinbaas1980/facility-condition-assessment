@@ -1,0 +1,2 @@
+.disclosure{margin:18px 0;border:1px solid #dce5ec;border-radius:10px;background:#fff}.disclosure>summary{cursor:pointer;padding:16px;color:#243644;font-size:16px}.disclosure>summary strong{margin-left:8px}.disclosure>summary span{display:block;margin:6px 0 0 24px;font-size:14px;color:#667584}.body{padding:0 16px 16px;min-width:0}.disclosure:not([open])>.body{display:none}
+@media print{.disclosure:not([open]){display:none!important}.disclosure{border:0;margin:0}.disclosure>summary{list-style:none;padding:8px 0}.disclosure>summary span{display:none}.body{padding:0}}
