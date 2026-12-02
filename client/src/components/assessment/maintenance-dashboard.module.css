@@ -1,0 +1,9 @@
+/* Dashboard styles travel with the component in every build. */
+
+
+.dashboard{margin:24px 0 28px;border:1px solid #dce4e9;border-radius:16px;background:#f5f8fa;padding:24px;border-top:4px solid #f26722}
+@media(max-width:900px){.dashboard :global(.maint-kpis){grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard :global(.maint-chart-grid){grid-template-columns:1fr}}
+@media print{.dashboard{break-inside:avoid;break-after:page;padding:12px;background:#f5f8fa;-webkit-print-color-adjust:exact;print-color-adjust:exact}.dashboard :global(.maint-dash-heading h3){font-size:18px}.dashboard :global(.maint-kpis){grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.dashboard :global(.maint-kpi){padding:10px}.dashboard :global(.maint-kpi strong){font-size:18px}.dashboard :global(.maint-kpi>span),.dashboard :global(.maint-kpi small){font-size:10px}.dashboard :global(.maint-chart-grid){grid-template-columns:1.8fr 1fr;gap:12px}.dashboard :global(.maint-chart-card){padding:12px}.dashboard :global(.maint-chart-title h4){font-size:13px}.dashboard :global(.maint-chart-title>span),.dashboard :global(.maint-legend),.dashboard :global(.maint-review-strip){font-size:10px}.dashboard :global(.maint-annual-chart){min-width:0;margin-top:8px}.dashboard :global(.maint-chart-scroll){overflow:visible}.dashboard :global(.maint-mix>svg){max-width:160px}.dashboard :global(.maint-mix-legend>div){font-size:10px;padding:5px 0}.dashboard :global(.maint-mix-legend small){font-size:9px}.dashboard :global(.maint-review-strip){padding:8px;margin-top:8px}.dashboard :global(.maint-schedule-heading){break-before:page}}
+
+.dashboard :global(.maint-annual-chart){height:auto}
+.dashboard :global(.maint-mix)>svg{height:auto;aspect-ratio:260/242}
