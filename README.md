@@ -296,3 +296,15 @@ An assessor assignment authorizes an email/profession; it does not set or reveal
 ### SQL files
 
 For a new Neon database, run `npm run db:migrate` or execute `server/sql/schema.sql` once. Both create the complete schema, including administrator roles, deletion requests, report addresses and assessor assignments. Do not run both bootstrap methods on the same new database. All application SELECT/INSERT/UPDATE/DELETE queries are in `server/models/` and `server/controllers/`; variable values use PostgreSQL parameters.
+
+## Four-year maintenance plan
+
+The on-screen summary and downloaded PDF contain the same Opex/Capex table. Year 1 uses current prices, Year 2 uses ×1.07 and Year 3 uses ×1.1449 and Year 4 uses ×1.225043. P1/P2 are allocated to Year 1, P3 to Year 2 and P4 is fully allocated to Year 3 (24–36 months). Year 4 remains a forward-planning column; captured P4 work is not deferred beyond month 36. Missing priorities are shown separately as unscheduled current-price amounts, outside the four-year total.
+
+Repair and routine/preventative maintenance are provisionally Opex; replacement and Upgrade work are Capex. Refurbishment, compliance-only and unclear scope remain in a visible classification-review row. Each captured item is scheduled once; recurrence is not inferred. Unpriced items are counted but excluded from values. Project allowances and VAT are added once after escalation. The plan uses all captured BOQ items regardless of dashboard filters. Confirm the schedule and classifications with the QS/client before adopting a budget. No database migration or environment change is required for this report addition.
+
+The maintenance plan also includes an itemised Opex/Capex breakdown in the on-screen report and downloaded PDF. Each component shows its location, scope, classification basis, measured quantity/rate or manual cost, base cost, four yearly allocations and unscheduled amount. A separate review group retains ambiguous classifications. Item allocations reconcile to category totals, including balanced cent rounding; allowances and VAT remain in the summary.
+
+Maintenance summary and Opex/Capex breakdown pages export in A4 landscape; PDF continuations retain landscape and the remaining report pages return to portrait. Browser printing uses a named landscape page for the same section. P4 response windows throughout the application are 24–36 months.
+
+The maintenance report opens with an investment dashboard: gross four-year funding, scheduled Opex/Capex, unscheduled funding, stacked annual direct expenditure and an investment-mix chart. Charts use the same calculation model as the schedule; unresolved classifications and unpriced items remain visible. The downloaded PDF renders a vector dashboard on a dedicated landscape page, followed by the exact financial schedule and itemised breakdown.
