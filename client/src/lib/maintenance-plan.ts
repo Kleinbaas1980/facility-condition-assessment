@@ -7,12 +7,13 @@ export const escalationFactors=[1,1.07,1.07**2,1.07**3];
 export const planNotes=[
  'Year 1 covers months 0–12 at current prices; Year 2 covers months 12–24 at +7%; Year 3 covers months 24–36 at +14.49%; Year 4 covers months 36–48 at +22.50%. Escalation compounds at 7% annually.',
  'P1/P2: Year 1. P3: Year 2. P4: Year 3 (24–36 months). Year 4 is retained as a forward-planning column; captured P4 work is not deferred beyond month 36. Items with no recognised priority remain unscheduled at current prices.',
- 'Planning classification: repair, routine maintenance and preventative maintenance are Opex; replacement and Upgrade work are Capex. Refurbishment, compliance-only and unclear scope require QS/client classification.',
+ 'Planning classification: repair, routine maintenance and preventative maintenance are Opex; replacement, new installation and Upgrade work are Capex. Refurbishment, compliance-only and unclear scope require QS/client classification.',
  'Each captured work item is budgeted once. Contingency is held unscheduled at current prices, with VAT. Recurring services and uncaptured work are not assumed. QS review is required.'
 ];
 const round=(n:number)=>Math.round((n+Number.EPSILON)*100)/100;
 const normal=(v:string|undefined)=>(v||'').trim().toLowerCase();
 export function budgetCategory(item:MaintenanceItem):'Opex'|'Capex'|'Review classification'{
+ if(normal(item.maintenanceWork)==='new installation')return 'Capex';
  if(normal(item.workType)==='upgrade')return 'Capex';
  if(normal(item.workType)==='compliance')return 'Review classification';
  if(normal(item.maintenanceWork)==='replacement')return 'Capex';
@@ -45,7 +46,7 @@ export function maintenancePlan(items:MaintenanceItem[],pricing:Partial<PlanPric
    else unscheduled=baseAmount;
   }
   const category=budgetCategory(item);
-  const reason=normal(item.workType)==='upgrade'?'Upgrade work':normal(item.workType)==='compliance'?'Compliance scope — QS classification required':item.maintenanceWork?.trim()||'Work not classified';
+  const reason=normal(item.maintenanceWork)==='new installation'?'New installation':normal(item.workType)==='upgrade'?'Upgrade work':normal(item.workType)==='compliance'?'Compliance scope — QS classification required':item.maintenanceWork?.trim()||'Work not classified';
   return {index,item,category,baseAmount,baseYears,years:[0,0,0,0],total:0,unscheduled,reason};
  });
  for(const category of rows){

@@ -54,6 +54,7 @@ export const capture = z
         "Routine maintenance",
         "Preventative maintenance",
         "Refurbishment",
+        "New installation",
       ])
       .optional(),
     ratings: z.array(z.number().finite().min(0).max(100)).length(5),

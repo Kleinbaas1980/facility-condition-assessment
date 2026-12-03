@@ -269,7 +269,7 @@ export default function QsPricing({
                       >
                         <option value="">Select unit</option>
                         {r.extentUnit &&
-                          !["No.", "m", "LM", "m²", "sum"].includes(
+                          !["No.", "m", "LM", "m²", "m³", "kg", "day", "trip", "bag", "hour", "tonne", "sum"].includes(
                             r.extentUnit,
                           ) && (
                             <option value={r.extentUnit}>{r.extentUnit}</option>
@@ -278,7 +278,7 @@ export default function QsPricing({
                         <option value="m">Metre (m)</option>
                         <option value="LM">Linear metre (LM)</option>
                         <option value="m²">Square metre (m²)</option>
-                        <option value="sum">Lump sum</option>
+                        <option value="m³">Cubic metre (m³)</option><option value="kg">Kilogram (kg)</option><option value="day">Day</option><option value="trip">Trip</option><option value="bag">Bag</option><option value="hour">Hour</option><option value="tonne">Tonne</option><option value="sum">Lump sum</option>
                       </select>
                     </label>
                     <label>

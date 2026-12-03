@@ -1,3 +1,4 @@
+import {outdoorComponents,outdoorDefinition} from "./outdoor-library";
 import { budgetRate } from "./qs-budget-rates";
 import { catalog as bca } from "./catalog";
 import {
@@ -13,6 +14,8 @@ export const workOptions = [
   "Preventative maintenance",
   "Refurbishment",
 ] as const;
+export const outdoorWorkOptions=[...workOptions,"New installation"] as const;
+export const componentWorkOptions=(row:{element:string;component:string})=>outdoorDefinition(row)?outdoorWorkOptions:workOptions;
 export type RateTemplate = {
   id: string;
   discipline: string;
@@ -48,7 +51,9 @@ export const templateId = (
 ) => componentKey(r) + "|" + normal(work);
 export function presetBuild(component: string, work: string): CostBuildUp {
   const descriptions =
-    work === "Replacement"
+    work === "New installation"
+      ? [`${component} — supply new`,`${component} — install and commission`,`${component} — site handling`]
+      : work === "Replacement"
       ? [
           `${component} — supply replacement`,
           `${component} — remove existing and install replacement`,
@@ -119,7 +124,10 @@ const professionalComponents: CostItem[] = [
 }));
 function defaultTemplate(row: CostItem, work: string): RateTemplate {
   const discipline = row.discipline || "Architect";
-  const basis = budgetRate(row.component, discipline, work);
+  const outdoor=outdoorDefinition(row);
+  const pending=outdoor?{...presetBuild(row.component,work),reference:'Outdoor asset library — QS rate pending',notes:'Confirm specification, site access, supplier quotation and rate date. Avoid double counting cement with ready-mixed concrete, and separately listed plant, transport or professional fees.'}:null;
+  if(pending&&['day','trip','sum'].includes(outdoor!.unit))pending.resources=[{id:'outdoor-resource',category:'Subcontractor',description:row.component+' — '+work,unit:outdoor!.unit,quantity:1,rate:null,wastePercent:0}];
+  const basis = outdoor?{unit:outdoor.unit,build:pending!}:budgetRate(row.component, discipline, work);
   return {
     id: templateId(row, work),
     discipline,
@@ -134,11 +142,11 @@ export function componentTemplates(
   saved: RateTemplate[] = [],
 ): RateTemplate[] {
   const components = new Map<string, CostItem>();
-  for (const row of [...bca.captures, ...professionalComponents, ...captures])
+  for (const row of [...bca.captures, ...professionalComponents, ...outdoorComponents, ...captures])
     if (row.element && row.component) components.set(componentKey(row), row);
   const templates = new Map<string, RateTemplate>();
   for (const row of components.values())
-    for (const work of workOptions) {
+    for (const work of componentWorkOptions(row)) {
       const template = defaultTemplate(row, work);
       templates.set(template.id, template);
     }
@@ -153,7 +161,7 @@ export const readyTemplate = (t: RateTemplate) =>
   !!t.unit.trim() && calculateBuildUp(t.build).complete;
 export function matchingTemplates(row: CostItem, saved: RateTemplate[]) {
   const overrides = saved.filter((t) => componentKey(t) === componentKey(row));
-  return workOptions
+  return componentWorkOptions(row)
     .map(
       (work) =>
         overrides.find((t) => t.work === work) || defaultTemplate(row, work),

@@ -1,5 +1,6 @@
 'use client';
 
+import {outdoorDefinition} from '@/lib/outdoor-library';
 import {request as fetch} from '@/api/http';
 import {useState,type FormEvent} from 'react';
 import {disciplines} from '@/lib/disciplines';
@@ -13,6 +14,7 @@ export default function RateLibrary({saved,legacy,onChange,onBack}:{saved:RateTe
  const templates=componentTemplates([],saved);
  const [selected,setSelected]=useState(templates[0]?.id||'');
  const [search,setSearch]=useState('');
+ const [asset,setAsset]=useState('All libraries');
  const [dirty,setDirty]=useState(false);
  const [adding,setAdding]=useState(false);
  const [busy,setBusy]=useState(false);
@@ -21,7 +23,7 @@ export default function RateLibrary({saved,legacy,onChange,onBack}:{saved:RateTe
  const current=templates.find(t=>t.id===selected);
  const oldRate=legacy.find(t=>t.id===selected);
  const editing=usingLegacy?oldRate:current;
- const visible=templates.filter(t=>[t.discipline,t.element,t.component,t.work].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+ const visible=templates.filter(t=>{const outdoor=outdoorDefinition(t);return asset==='All libraries'||(asset==='Building'?!outdoor:outdoor&&(outdoor.appliesTo==='Both'||outdoor.appliesTo===asset));}).filter(t=>[t.discipline,t.element,t.component,t.work].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
 
  function leave(action:()=>void){
   if(busy||dirty&&!window.confirm('Discard unsaved rate edits?'))return;
@@ -80,10 +82,13 @@ export default function RateLibrary({saved,legacy,onChange,onBack}:{saved:RateTe
   </form>:<>
    <section className="card qs-card stack">
     <p>Maintain one set of reusable rates. Findings keep the rate applied when they were priced.</p>
+    <label>Component library<select value={asset} onChange={e=>{const value=e.target.value;leave(()=>{setAsset(value);setSelected('');});}}><option>All libraries</option><option>Building</option><option>Billboard</option><option>Bus stop</option></select></label>
+    <p className="muted">Outdoor rates start pending. Complete a resource build-up and save it before assessors can apply it. Shared items apply to both billboards and bus stops.</p>
     <label>Find a component<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by profession, element, component or work type"/></label>
     <label>Component and work type<select value={selected} disabled={busy} onChange={e=>{const next=e.target.value;leave(()=>setSelected(next));}}>
+     <option value="">Select a component and maintenance option</option>
      {!visible.some(t=>t.id===selected)&&editing&&<option value={selected}>{editing.component} · {editing.work}</option>}
-     {visible.map(t=><option key={t.id} value={t.id}>{readyTemplate(t)?'Ready':'Draft'} · {t.discipline} · {t.element} · {t.component} · {t.work}</option>)}
+     {visible.map(t=><option key={t.id} value={t.id}>{readyTemplate(t)?'Ready':outdoorDefinition(t)?'Rate pending':'Draft'} · {t.discipline} · {t.element} · {t.component} · {t.work}</option>)}
     </select></label>
     {!visible.length&&<p>No matching components.</p>}
     {editing&&readyTemplate(editing)&&<p><strong>{money(calculateBuildUp(editing.build).rate!)} / {editing.unit}</strong>{editing.build.reference.startsWith('Indicative 1C')?' · Indicative, excl. VAT':' · Excl. VAT'}</p>}

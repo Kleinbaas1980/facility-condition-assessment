@@ -1,3 +1,4 @@
+import {outdoorDefinition} from '@/lib/outdoor-library';
 import {
   matchingTemplates,
   templatePatch,
@@ -231,7 +232,7 @@ export default function WorkspaceSection({
                   onChange={(e) => setNewAreaType(e.target.value)}
                 >
                   <option value="">Custom area</option>
-                  {[...new Set(bca.areas.map((item) => item.type))]
+                  {[...new Set([...bca.areas.map((item) => item.type),"Billboard","Bus stop"])]
                     .sort()
                     .map((type) => (
                       <option key={type} value={type}>
@@ -760,7 +761,7 @@ export default function WorkspaceSection({
                         <option value="m²">Square metre (m²)</option>
                         <option value="m³">Cubic metre (m³)</option>
                         <option value="kg">Kilogram (kg)</option>
-                        <option value="sum">Lump sum</option>
+                        <option value="day">Day</option><option value="trip">Trip</option><option value="bag">Bag</option><option value="hour">Hour</option><option value="tonne">Tonne</option><option value="sum">Lump sum</option>
                       </select>
                     </label>
                     <label>
@@ -850,7 +851,7 @@ export default function WorkspaceSection({
                       }}
                     >
                       <option value="">
-                        Choose work breakdown, then enter quantity
+                        {outdoorDefinition(row)&&!matchingTemplates(row,platformRates).length?"Rate pending — QS to complete library build-up":"Choose work breakdown, then enter quantity"}
                       </option>
                       {matchingTemplates(row, platformRates).map((t) => (
                         <option key={t.id} value={t.id}>
@@ -934,7 +935,7 @@ export default function WorkspaceSection({
                           <option>Replacement</option>
                           <option>Routine maintenance</option>
                           <option>Preventative maintenance</option>
-                          <option>Refurbishment</option>
+                          <option>Refurbishment</option>{outdoorDefinition(row)&&<option>New installation</option>}
                         </select>
                       </label>
                     )}

@@ -21,6 +21,7 @@ import SummaryReport from "./summary-report";
 import SignaturePad from "./signature-pad";
 import { itemAmount } from "@/lib/costing";
 import { disciplines } from "@/lib/disciplines";
+import {outdoorCaptures} from '@/lib/outdoor-library';
 import { standardTemplate } from "@/lib/project-template";
 import {
   importFcaTemplate,
@@ -299,6 +300,7 @@ export default function AssessmentWorkspace() {
     (sum, row) => sum + (itemAmount(row) || 0),
     0,
   );
+  const [assetTemplate,setAssetTemplate]=useState<'Building'|'Billboard'|'Bus stop'>('Building');
   const libraryComponents: Capture[] = componentTemplates(
     [],
     platformRates,
@@ -362,7 +364,7 @@ export default function AssessmentWorkspace() {
     try {
       const payload =
         templateMode === "standard"
-          ? standardTemplate(discipline)
+          ? standardTemplate(discipline,assetTemplate)
           : templateMode === "upload"
             ? {
                 areas: importedTemplate!.areas,
@@ -885,7 +887,7 @@ export default function AssessmentWorkspace() {
       profession = newAreaProfession || project.discipline || "Architect";
     if (!title) return;
     if (
-      (type === "Custom" || profession !== "Architect") &&
+      (type!=="Billboard"&&type!=="Bus stop") && (type === "Custom" || profession !== "Architect") &&
       (!firstAreaElement.trim() || !firstAreaComponent.trim())
     ) {
       setMessage("Enter an element and component to start this assessment.");
@@ -897,6 +899,7 @@ export default function AssessmentWorkspace() {
     }
     const matching = bca.areas.find((item) => item.type === type);
     const standardRows =
+      type==="Billboard"||type==="Bus stop" ? outdoorCaptures(type).filter(row=>row.discipline===profession) :
       matching && profession === "Architect"
         ? bca.captures.filter((item) => item.area === matching.name)
         : [];
@@ -1848,6 +1851,7 @@ export default function AssessmentWorkspace() {
                         ))}
                       </select>
                     </label>
+                    {templateMode==="standard"&&<label>Assessment template<select value={assetTemplate} onChange={e=>setAssetTemplate(e.target.value as 'Building'|'Billboard'|'Bus stop')}><option>Building</option><option>Billboard</option><option>Bus stop</option></select><small>Outdoor templates contain blank multi-profession checklists. Rates remain pending QS pricing.</small></label>}
                     <fieldset className="template-choices">
                       <legend>Assessment structure</legend>
                       <label
@@ -1863,10 +1867,10 @@ export default function AssessmentWorkspace() {
                           onChange={() => setTemplateMode("standard")}
                         />
                         <span>
-                          <strong>Use FCA template</strong>
+                          <strong>Use standard assessment template</strong>
                           <small>
                             Start with functional area types
-                            {discipline === "Architect"
+                            {assetTemplate!=="Building" ? " and blank outdoor component checklists for relevant professions" : discipline === "Architect"
                               ? " and blank architectural component rows"
                               : "; add components for the selected discipline"}
                             . No previous ratings or costs are copied.

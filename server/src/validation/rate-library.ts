@@ -23,6 +23,7 @@ export const rateLibraryInput = z.discriminatedUnion("action", [
             "Routine maintenance",
             "Preventative maintenance",
             "Refurbishment",
+        "New installation",
           ]),
           unit: z.string().trim().max(40),
           build: costBuildUpSchema,

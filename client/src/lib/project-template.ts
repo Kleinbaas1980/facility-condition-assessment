@@ -1,6 +1,8 @@
+import {outdoorCaptures,type OutdoorAssetType} from './outdoor-library';
 import { catalog } from "./catalog";
 import type { ProjectTemplate } from "@/types/project";
-export function standardTemplate(discipline: string): ProjectTemplate {
+export function standardTemplate(discipline: string,assetType:'Building'|OutdoorAssetType='Building'): ProjectTemplate {
+  if(assetType!=='Building')return {areas:[{name:assetType,code:assetType==='Billboard'?'BB-1':'BS-1',type:assetType,unit:'',sqm:null}],captures:outdoorCaptures(assetType)};
   const areas = catalog.areas.map((area) => ({ ...area }));
   const captures =
     discipline === "Architect"

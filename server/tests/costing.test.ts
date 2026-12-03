@@ -1,3 +1,4 @@
+import {outdoorComponents,outdoorDefinition} from '../src/costing/outdoor-library.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {calculateBuildUp,sameBuildUp} from '../src/costing/qs-cost-model.js';
@@ -6,9 +7,9 @@ import {assessorPricing} from '../src/costing/assessor-pricing.js';
 import {rateLibraryInput} from '../src/validation/rate-library.js';
 import {capture} from '../src/validation/project.js';
 const row={element:'Lighting',component:'Light fittings',discipline:'Electrician',maintenanceWork:'Replacement',extentUnit:'No.',remedialQuantity:2,unitRate:null,remedialCost:null};
-test('standard components cover seven professions and five work variants',()=>{
+test('standard components cover seven professions and applicable work variants',()=>{
  const entries=componentTemplates([]);assert.equal(new Set(entries.map(r=>r.discipline)).size,7);
- for(const item of entries)assert.equal(entries.filter(r=>r.discipline===item.discipline&&r.element===item.element&&r.component===item.component).length,5);
+ for(const item of entries)assert.equal(entries.filter(r=>r.discipline===item.discipline&&r.element===item.element&&r.component===item.component).length,outdoorDefinition(item)?6:5);
  assert(entries.some(r=>r.build.reference.startsWith('Indicative 1C')));
 });
 test('resource arithmetic includes wastage, overheads and profit markup',()=>{
@@ -54,4 +55,17 @@ test('JSONB key ordering does not create false autosave conflicts',()=>{
  const a={resources:[{id:'r',rate:40,quantity:2}],overheadPercent:10};
  const b={overheadPercent:10,resources:[{quantity:2,rate:40,id:'r'}]};
  assert(sameBuildUp(a,b));assert(!sameBuildUp(a,{...b,overheadPercent:20}));assert(sameBuildUp(null,undefined));
+});
+
+test('outdoor library preserves supplied units and holds all six work rates pending',()=>{
+ const rates=componentTemplates([]);
+ assert.equal(outdoorComponents.length,81);
+ for(const c of outdoorComponents){const options=rates.filter(t=>t.element===c.element&&t.component===c.component&&t.discipline===c.discipline);assert.equal(options.length,6);assert(options.some(t=>t.work==='New installation'));assert(options.every(t=>t.unit===c.unit&&!readyTemplate(t)&&calculateBuildUp(t.build).rate===null));assert.deepEqual(matchingTemplates(c,[]),[]);}
+});
+test('QS completed outdoor rate applies on server without assessor-controlled prices',()=>{
+ const c=outdoorComponents.find(c=>c.component==='Mobile crane hire')!;
+ const t=componentTemplates([]).find(t=>t.element===c.element&&t.component===c.component&&t.work==='New installation')!;
+ t.build={resources:[{id:'quote',category:'Subcontractor',description:'Crane quotation for specified capacity',unit:'day',quantity:1,rate:9000,wastePercent:0}],overheadPercent:0,profitPercent:0,reference:'QA quote',notes:''};
+ assert(rateLibraryInput.safeParse({action:'save',rate:t}).success);
+ const patch=assessorPricing({...c,extentUnit:'day',remedialQuantity:2},{costTemplateId:t.id,unitRate:1},[t]);assert.equal(patch.unitRate,9000);assert.equal(patch.extentUnit,'day');assert.equal(patch.maintenanceWork,'New installation');
 });
