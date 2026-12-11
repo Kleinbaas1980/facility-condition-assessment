@@ -1,4 +1,5 @@
 "use client";
+import DeletionApprovals from "@/components/assessment/deletion-approvals";
 import AssignProfessionals from "@/components/assessment/assign-professionals";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -8,9 +9,7 @@ import { adminApi, type DeletionRequest } from "@/api/admin";
 export default function AdminPage() {
   const { user, loading } = useAuth();
   const [rows, setRows] = useState<DeletionRequest[]>([]),
-    [message, setMessage] = useState(""),
-    [busy, setBusy] = useState(false),
-    [note, setNote] = useState("");
+    [message, setMessage] = useState("");
   async function load() {
     try {
       setRows(await adminApi.list());
@@ -21,24 +20,6 @@ export default function AdminPage() {
   useEffect(() => {
     if (user) void load();
   }, [user]);
-  async function review(id: string, decision: "approved" | "rejected") {
-    setBusy(true);
-    setMessage("");
-    try {
-      await adminApi.review(id, decision, note);
-      setNote("");
-      await load();
-      setMessage(
-        decision === "approved"
-          ? "Deletion approved and applied."
-          : "Request rejected. The item was kept.",
-      );
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Review failed.");
-    } finally {
-      setBusy(false);
-    }
-  }
   if (loading) return <main className="wrap">Loading…</main>;
   if (!user)
     return (
@@ -65,23 +46,13 @@ export default function AdminPage() {
         {}
       </div>
       {user?.role === "admin" && <AssignProfessionals />}
+      {user.role === "admin" && <DeletionApprovals onReviewed={load} />}
       {message && <p role="status">{message}</p>}
-      {user.role === "admin" && (
-        <label>
-          Review note
-          <input
-            maxLength={1000}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Optional reason for the decision"
-          />
-        </label>
-      )}
       <button className="btn ghost" onClick={() => void load()}>
         Refresh requests
       </button>
-      {rows.length ? (
-        rows.map((r) => (
+      {(user.role === "admin" ? rows.filter(r=>r.status!=="pending") : rows).length ? (
+        (user.role === "admin" ? rows.filter(r=>r.status!=="pending") : rows).map((r) => (
           <section className="card" key={r.id} style={{ marginTop: 16 }}>
             <div className="toolbar">
               <div>
@@ -96,34 +67,12 @@ export default function AdminPage() {
                 {r.reason && <p>{r.reason}</p>}
                 {r.review_note && <p>Review: {r.review_note}</p>}
               </div>
-              {user.role === "admin" && r.status === "pending" && (
-                <div className="actions">
-                  <button
-                    disabled={busy}
-                    className="btn danger"
-                    onClick={() => {
-                      if (
-                        window.confirm(`Approve deletion of ${r.target_name}?`)
-                      )
-                        void review(r.id, "approved");
-                    }}
-                  >
-                    Approve deletion
-                  </button>
-                  <button
-                    disabled={busy}
-                    className="btn outline"
-                    onClick={() => void review(r.id, "rejected")}
-                  >
-                    Reject
-                  </button>
-                </div>
-              )}
+
             </div>
           </section>
         ))
       ) : (
-        <p>No deletion requests.</p>
+        <p>{user.role === "admin" ? "No previously reviewed requests." : "No deletion requests."}</p>
       )}
     </main>
   );

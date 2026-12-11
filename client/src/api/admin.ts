@@ -18,6 +18,7 @@ export const adminApi = {
         params: { status },
       })
     ).data,
+  reviewBatch: async (ids:string[],decision:"approved"|"rejected",note="") => (await http.post<{results:{id:string;ok:boolean;error?:string}[]}>("/admin/deletion-requests/batch-review",{ids,decision,note})).data,
   review: async (
     id: string,
     decision: "approved" | "rejected",

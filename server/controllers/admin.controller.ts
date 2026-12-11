@@ -1,3 +1,4 @@
+import { batchReviewInput } from "../src/validation/deletion-review.js";
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { pool, transaction } from "../configs/database.js";
@@ -82,6 +83,11 @@ export async function review(req: Request, res: Response) {
         note: z.string().max(1000).default(""),
       })
       .parse(req.body);
+  await reviewRequest(requestId, req.auth!.userId, body);
+  res.json({ ok: true });
+}
+
+async function reviewRequest(requestId:string,userId:string,body:{decision:"approved"|"rejected";note:string}) {
   await transaction(async (db) => {
     const d = (
       await db.query("SELECT * FROM deletion_requests WHERE id=$1 FOR UPDATE", [
@@ -95,12 +101,12 @@ export async function review(req: Request, res: Response) {
     if (
       (
         await db.query("SELECT role FROM users WHERE id=$1 FOR SHARE", [
-          req.auth!.userId,
+          userId,
         ])
       ).rows[0]?.role !== "admin"
     )
       throw new HttpError(403, "Admin access required.");
-    await ownedProject(db, d.project_id, req.auth!.userId, true, true);
+    await ownedProject(db, d.project_id, userId, true, true);
     if (body.decision === "approved") {
       if (d.target_kind === "project")
         await db.query(
@@ -118,7 +124,7 @@ export async function review(req: Request, res: Response) {
         await attachments.remove(
           db,
           d.project_id,
-          req.auth!.userId,
+          userId,
           file.kind,
           file.kind === "photo" ? file.id : undefined,
         );
@@ -172,14 +178,26 @@ export async function review(req: Request, res: Response) {
     }
     await db.query(
       "UPDATE deletion_requests SET status=$1,reviewed_by=$2,reviewed_at=now(),review_note=$3 WHERE id=$4",
-      [body.decision, req.auth!.userId, body.note, requestId],
+      [body.decision, userId, body.note, requestId],
     );
     await audit(
       db,
-      req.auth!.userId,
+      userId,
       d.project_id,
       "deletion." + body.decision,
     );
   });
-  res.json({ ok: true });
+}
+
+export async function reviewBatch(req:Request,res:Response){
+ const body=batchReviewInput.parse(req.body);
+ // Children first so an area/project request does not remove a separately selected child before it is reviewed.
+ const pending=await pool.query(`SELECT id,target_kind,project_id FROM deletion_requests WHERE id=ANY($1::uuid[]) ORDER BY project_id,CASE target_kind WHEN 'attachment' THEN 0 WHEN 'capture' THEN 1 WHEN 'element' THEN 2 WHEN 'area' THEN 3 ELSE 4 END,id`,[body.ids]);
+ const ordered=[...pending.rows.map(r=>String(r.id)),...body.ids.filter(id=>!pending.rows.some(r=>r.id===id))];
+ const results:{id:string;ok:boolean;error?:string}[]=[];
+ for(const id of ordered){
+  try{await reviewRequest(id,req.auth!.userId,{decision:body.decision,note:body.note});results.push({id,ok:true});}
+  catch(error){if(!(error instanceof HttpError))console.error("Deletion review failed",error);results.push({id,ok:false,error:error instanceof HttpError?error.message:"Could not process this request. Refresh before retrying."});}
+ }
+ res.json({results});
 }
